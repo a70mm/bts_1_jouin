@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Grille de tests — TP n°8 Authentification admin</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+    background: #ffffff;
+    color: #1a1a1a;
+    padding: 2rem;
+    max-width: 1050px;
+    margin: 0 auto;
+  }
+  h2 { font-size: 18px; font-weight: 500; color: #1a1a1a; margin-bottom: 5px; }
+  .subtitle { font-size: 13px; color: #666; margin-bottom: 24px; }
+  .section { margin-bottom: 30px; }
+  .section-title {
+    font-size: 11.5px; font-weight: 500; color: #666;
+    text-transform: uppercase; letter-spacing: .06em;
+    border-bottom: 1px solid #e5e5e5;
+    padding-bottom: 6px; margin-bottom: 0;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  thead th {
+    text-align: left; padding: 7px 10px; font-weight: 500;
+    color: #666; font-size: 11.5px;
+    background: #f8f8f8;
+    border-bottom: 1px solid #e5e5e5;
+  }
+  tbody tr { border-bottom: 1px solid #e5e5e5; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody td { padding: 9px 10px; vertical-align: top; color: #1a1a1a; line-height: 1.5; }
+  td.expected { font-family: ui-monospace, monospace; font-size: 12px; }
+  td.note { color: #888; font-size: 12px; }
+  td.obtained input[type=text] {
+    width: 100%; border: 1px solid #ddd;
+    border-radius: 4px; padding: 3px 6px; font-size: 12px;
+    background: #fff; color: #1a1a1a; outline: none;
+  }
+  td.obtained input[type=text]:focus { border-color: #999; }
+  code { font-family: ui-monospace, monospace; font-size: 11.5px; background: #f0f0f0; padding: 1px 4px; border-radius: 3px; }
+  .badge {
+    display: inline-block; padding: 2px 7px; border-radius: 4px;
+    font-size: 11px; font-weight: 500; white-space: nowrap;
+  }
+  .b-ok   { background: #eaf3de; color: #3b6d11; }
+  .b-err  { background: #fcebeb; color: #a32d2d; }
+  .b-warn { background: #faeeda; color: #854f0b; }
+  .b-info { background: #e6f1fb; color: #185fa5; }
+
+  @media print {
+    body { padding: 1rem; }
+    td.obtained input[type=text] { border: 1px solid #ccc; }
+  }
+</style>
+</head>
+<body>
+
+<h2>Grille de tests — TP n°8 Authentification administrateur</h2>
+<p class="subtitle">À compléter lors de vos tests. Notez le résultat obtenu pour chaque scénario.</p>
+
+<!-- EX 1 — INSCRIPTION -->
+<div class="section">
+  <div class="section-title">Exercice 1 — Inscription d'un administrateur</div>
+  <table>
+    <thead><tr><th style="width:36%">Scénario</th><th style="width:22%">Résultat attendu</th><th style="width:14%">Obtenu</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Saisie valide : tous les champs remplis, mots de passe identiques et ≥ 8 caractères</td>
+        <td class="expected"><span class="badge b-ok">Inscription réussie</span> — admin visible en base</td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note">Vérifier dans la table <code>admin</code></td>
+      </tr>
+      <tr>
+        <td>Mot de passe stocké en base</td>
+        <td class="expected"><span class="badge b-ok">Hash</span> — jamais le mot de passe en clair</td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note"><code>password_hash()</code> — commencer par <code>$2y$</code></td>
+      </tr>
+      <tr>
+        <td>Un ou plusieurs champs vides</td>
+        <td class="expected"><span class="badge b-err">Message d'erreur</span> — aucun ajout en base</td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note">Contrôle PHP obligatoire</td>
+      </tr>
+      <tr>
+        <td>Les deux mots de passe sont différents</td>
+        <td class="expected"><span class="badge b-err">Message d'erreur</span> — mots de passe non identiques</td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note"></td>
+      </tr>
+      <tr>
+        <td>Mot de passe de moins de 8 caractères</td>
+        <td class="expected"><span class="badge b-err">Message d'erreur</span> — politique de mot de passe non respectée</td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note"><code>strlen()</code></td>
+      </tr>
+      <tr>
+        <td>Pseudo déjà existant en base</td>
+        <td class="expected"><span class="badge b-err">Message d'erreur</span> — doublon refusé</td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note">Contrainte <code>PRIMARY KEY</code> sur pseudo + catch PDOException</td>
+      </tr>
+      <tr>
+        <td>Accès direct à <code>formAjoutAdmin.php</code> sans être connecté</td>
+        <td class="expected"><span class="badge b-warn">Redirection</span> vers la page de connexion</td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note">Vérification <code>$_SESSION['admin']</code> en tête de page</td>
+      </tr>
+      <tr>
+        <td>Injection SQL dans le champ pseudo (ex : <code>' OR '1'='1</code>)</td>
+        <td class="expected"><span class="badge b-err">Inoffensif</span> — requête préparée active</td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note"></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- EX 2 — CONNEXION -->
+<div class="section">
+  <div class="section-title">Exercice 2 — Connexion administrateur</div>
+  <table>
+    <thead><tr><th style="width:36%">Scénario</th><th style="width:22%">Résultat attendu</th><th style="width:14%">Obtenu</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Pseudo et mot de passe corrects</td>
+        <td class="expected"><span class="badge b-ok">Connexion réussie</span> — redirection vers accueil</td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note"><code>$_SESSION['admin']</code> initialisé</td>
+      </tr>
+      <tr>
+        <td>Pseudo inexistant</td>
+        <td class="expected"><span class="badge b-err">Message d'erreur</span> — pas d'indication sur ce qui est faux</td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note">Ne pas préciser "pseudo inconnu" (sécurité)</td>
+      </tr>
+      <tr>
+        <td>Pseudo correct, mot de passe erroné</td>
+        <td class="expected"><span class="badge b-err">Message d'erreur</span> — même message que pseudo inexistant</td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note"><code>password_verify()</code></td>
+      </tr>
+      <tr>
+        <td>Champs vides</td>
+        <td class="expected"><span class="badge b-err">Message d'erreur</span> ou champs obligatoires signalés</td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note"><code>required</code> HTML + vérif PHP</td>
+      </tr>
+      <tr>
+        <td>Admin déjà connecté visite <code>formConnAdmin.php</code></td>
+        <td class="expected"><span class="badge b-info">Message</span> "Vous êtes déjà connecté" — formulaire masqué</td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note">Vérifier <code>isset($_SESSION['admin'])</code></td>
+      </tr>
+      <tr>
+        <td>Menu après connexion</td>
+        <td class="expected"><span class="badge b-ok">Liens admin visibles</span> — Ajout service, Ajout employé, Déconnexion</td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note">Menu conditionnel dans <code>header.inc.php</code></td>
+      </tr>
+      <tr>
+        <td>Injection SQL dans le champ pseudo (ex : <code>' OR '1'='1</code>)</td>
+        <td class="expected"><span class="badge b-err">Connexion refusée</span> — requête préparée active</td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note">Ne jamais concaténer dans la requête SQL</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- EX 3 — DÉCONNEXION -->
+<div class="section">
+  <div class="section-title">Exercice 3 — Déconnexion</div>
+  <table>
+    <thead><tr><th style="width:36%">Scénario</th><th style="width:22%">Résultat attendu</th><th style="width:14%">Obtenu</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Clic sur "Déconnexion" quand connecté</td>
+        <td class="expected"><span class="badge b-ok">Session détruite</span> — redirection vers accueil</td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note"><code>session_destroy()</code> + <code>header()</code> + <code>exit</code></td>
+      </tr>
+      <tr>
+        <td>Menu après déconnexion</td>
+        <td class="expected"><span class="badge b-ok">Liens admin masqués</span> — lien "Connexion admin" visible</td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note"></td>
+      </tr>
+      <tr>
+        <td>Clic "Précédent" du navigateur après déconnexion</td>
+        <td class="expected"><span class="badge b-warn">Page affichée</span> mais session toujours détruite — les actions admin sont bloquées</td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note">Le cache navigateur peut afficher l'ancienne page</td>
+      </tr>
+      <tr>
+        <td>Accès direct à <code>formAjoutEmploye.php</code> après déconnexion</td>
+        <td class="expected"><span class="badge b-warn">Redirection</span> vers la page de connexion</td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note">Vérification session en tête de chaque page protégée</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- EX 4 — AJOUT SERVICE (protégé) -->
+<div class="section">
+  <div class="section-title">Exercice 4 — Ajout d'un service (accès admin requis)</div>
+  <table>
+    <thead><tr><th style="width:36%">Scénario</th><th style="width:22%">Résultat attendu</th><th style="width:14%">Obtenu</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Ajout valide en étant connecté</td>
+        <td class="expected"><span class="badge b-ok">Ajout réussi</span> — service visible dans la liste</td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note"></td>
+      </tr>
+      <tr>
+        <td>Accès direct à <code>admin/formAjoutService.php</code> sans être connecté</td>
+        <td class="expected"><span class="badge b-warn">Redirection</span> vers la page de connexion</td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note">Protection côté serveur — pas seulement masquer le lien</td>
+      </tr>
+      <tr>
+        <td>POST direct sur <code>admin/ajoutService.php</code> sans être connecté (ex: via curl)</td>
+        <td class="expected"><span class="badge b-warn">Redirection</span> — aucune insertion en base</td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note">Le script de traitement vérifie aussi la session</td>
+      </tr>
+      <tr>
+        <td>Désignation vide</td>
+        <td class="expected"><span class="badge b-err">Message d'erreur</span> — aucun ajout</td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note"></td>
+      </tr>
+      <tr>
+        <td>Service déjà existant</td>
+        <td class="expected"><span class="badge b-err">Message d'erreur</span> — doublon refusé</td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note"></td>
+      </tr>
+      <tr>
+        <td>Rechargement (F5 / Cmd+R) après ajout réussi</td>
+        <td class="expected"><span class="badge b-ok">Pas de double insertion</span></td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note">PRG : redirect après POST</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- EX 5 — AJOUT EMPLOYÉ (protégé) -->
+<div class="section">
+  <div class="section-title">Exercice 5 — Ajout d'un employé (accès admin requis)</div>
+  <table>
+    <thead><tr><th style="width:36%">Scénario</th><th style="width:22%">Résultat attendu</th><th style="width:14%">Obtenu</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Ajout valide en étant connecté</td>
+        <td class="expected"><span class="badge b-ok">Ajout réussi</span> — employé visible dans la liste</td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note"></td>
+      </tr>
+      <tr>
+        <td>Accès direct à <code>admin/formAjoutEmploye.php</code> sans être connecté</td>
+        <td class="expected"><span class="badge b-warn">Redirection</span> vers la page de connexion</td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note">Protection côté serveur</td>
+      </tr>
+      <tr>
+        <td>POST direct sur <code>admin/ajoutEmploye.php</code> sans être connecté</td>
+        <td class="expected"><span class="badge b-warn">Redirection</span> — aucune insertion en base</td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note">Le script de traitement vérifie aussi la session</td>
+      </tr>
+      <tr>
+        <td>Champs nom ou prénom vides</td>
+        <td class="expected"><span class="badge b-err">Message d'erreur</span> — aucun ajout</td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note"></td>
+      </tr>
+      <tr>
+        <td>Rechargement (F5 / Cmd+R) après ajout réussi</td>
+        <td class="expected"><span class="badge b-ok">Pas de double insertion</span></td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note">PRG : redirect après POST</td>
+      </tr>
+      <tr>
+        <td>Injection SQL dans le champ nom</td>
+        <td class="expected"><span class="badge b-err">Inoffensif</span> — requête préparée active</td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note"></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- EX 6 — VISIBILITÉ DU MENU -->
+<div class="section">
+  <div class="section-title">Exercice 6 — Visibilité du menu selon l'état de connexion</div>
+  <table>
+    <thead><tr><th style="width:36%">Scénario</th><th style="width:22%">Résultat attendu</th><th style="width:14%">Obtenu</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Visiteur non connecté — menu affiché</td>
+        <td class="expected"><span class="badge b-info">Liens publics uniquement</span> — Liste employés, Employés par service, Connexion admin</td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note"></td>
+      </tr>
+      <tr>
+        <td>Admin connecté — menu affiché</td>
+        <td class="expected"><span class="badge b-ok">Liens admin visibles</span> — Ajout service, Ajout employé, Déconnexion + pseudo affiché</td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note"></td>
+      </tr>
+      <tr>
+        <td>Le menu est identique sur toutes les pages (racine et dossier admin)</td>
+        <td class="expected"><span class="badge b-ok">Un seul header</span> — même rendu partout</td>
+        <td class="obtained"><input type="text" placeholder="…"></td>
+        <td class="note">Un seul <code>header.inc.php</code> pour tout le site</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+</body>
+</html>
